@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Compare Mode — Entry Point Exploration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --gray-100: #f7f8f9;
+  --gray-200: #eeeff1;
+  --gray-300: #e1e4e7;
+  --gray-400: #d5d9dd;
+  --gray-600: #b0b6be;
+  --gray-800: #88919c;
+  --gray-900: #747e8a;
+  --gray-1000: #626b76;
+  --gray-1200: #32373a;
+  --gray-1500: #1a1d23;
+  --indigo-50: #f0f0fb;
+  --indigo-200: #ecedfe;
+  --indigo-1000: #5959dc;
+  --violet-50: #f5f0fe;
+  --violet-200: #ede0fd;
+  --violet-1000: #9b59dc;
+  --surface-white: #ffffff;
+  --border-subtle: #e1e4e7;
+  --chip-border: #d5d9dd;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius-chip: 7px;
+  --radius-container: 11px;
+  --radius-card: 10px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--gray-1200);
+  background: #f0eee9;
+  min-height: 100vh;
+  padding: 48px 40px 100px;
+}
+
+/* ── Page header ── */
+.page-header { margin-bottom: 44px; }
+.page-header h1 { font-size: 22px; font-weight: 700; color: var(--gray-1500); margin-bottom: 6px; letter-spacing: -0.3px; }
+.page-header p { font-size: 13px; color: var(--gray-900); line-height: 1.7; max-width: 640px; }
+.scope-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.scope-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 600;
+}
+.scope-pill-indigo { background: var(--indigo-50); border: 1px solid var(--indigo-200); color: var(--indigo-1000); }
+.scope-pill-gray   { background: var(--gray-200); border: 1px solid var(--gray-300); color: var(--gray-1000); }
+.scope-pill-orange { background: #fff7ed; border: 1px solid #fed7aa; color: #c2410c; }
+
+/* ── Option card ── */
+.option-card {
+  background: var(--surface-white);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 24px;
+  overflow: visible;
+}
+.option-card-head {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 18px;
+  background: var(--gray-100);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.option-num {
+  display: flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 6px;
+  background: var(--gray-1500); color: #fff;
+  font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+}
+.option-title-block { flex: 1; }
+.option-name { font-size: 14px; font-weight: 700; color: var(--gray-1500); margin-bottom: 2px; }
+.option-desc { font-size: 12px; color: var(--gray-900); line-height: 1.5; }
+.option-tag {
+  display: inline-flex; align-items: center;
+  padding: 3px 8px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; flex-shrink: 0; margin-top: 1px;
+}
+.tag-a { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+.tag-b { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+.tag-c { background: var(--indigo-50); color: var(--indigo-1000); border: 1px solid var(--indigo-200); }
+.tag-d { background: var(--violet-50); color: var(--violet-1000); border: 1px solid var(--violet-200); }
+
+.option-card-body { padding: 20px 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+
+/* ── State label ── */
+.state-label {
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px;
+  color: var(--gray-800); margin-bottom: 8px;
+}
+
+/* ── Filter row ── */
+.filter-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  padding: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-container);
+  background: var(--surface-white);
+  width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.filter-row.compare-active {
+  border-color: var(--border-subtle);
+  box-shadow: none;
+}
+/* filter-controls is now just display:contents — pills live inline */
+.filter-controls { display: contents; }
+
+/* ── Chips ── */
+.g-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 32px; padding: 0 10px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  font-size: 13px; font-weight: 500; color: var(--gray-1200);
+  white-space: nowrap; cursor: pointer; flex-shrink: 0;
+  font-family: var(--font-sans); line-height: 1;
+  transition: background 0.12s, opacity 0.2s;
+  user-select: none;
+}
+.g-chip:hover { background: var(--gray-100); }
+.g-chip.disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.g-chip-a {
+  border-color: rgba(89,89,220,0.35);
+  background: var(--indigo-50);
+  color: var(--indigo-1000);
+}
+.g-chip-a:hover { background: var(--indigo-200) !important; }
+.g-chip-b {
+  border-color: rgba(155,89,220,0.35);
+  background: var(--violet-50);
+  color: var(--violet-1000);
+}
+.g-chip-b:hover { background: var(--violet-200) !important; }
+.ab-label {
+  font-size: 11px; font-weight: 700;
+  padding: 1px 5px; border-radius: 4px; line-height: 1.4; flex-shrink: 0;
+}
+.ab-label-a { background: var(--indigo-200); color: var(--indigo-1000); }
+.ab-label-b { background: var(--violet-200); color: var(--violet-1000); }
+
+/* ── VS / dividers ── */
+.vs { font-size: 11px; font-weight: 700; color: var(--gray-800); flex-shrink: 0; padding: 0 2px; user-select: none; }
+.row-divider { width: 1px; height: 20px; background: var(--gray-300); flex-shrink: 0; margin: 0 2px; }
+.row-spacer { flex: 1; min-width: 6px; }
+
+/* ── Per-side filter button ── */
+.btn-filter-side {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 9px;
+  border-radius: var(--radius-chip);
+  border: 1px dashed var(--chip-border);
+  background: transparent;
+  font-size: 12px; font-weight: 500; color: var(--gray-900);
+  font-family: var(--font-sans); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  transition: background 0.12s, border-color 0.12s;
+}
+.btn-filter-side:hover { background: var(--gray-100); border-color: var(--gray-600); }
+.btn-filter-side-a {
+  border-color: rgba(89,89,220,.3);
+  color: var(--indigo-1000);
+}
+.btn-filter-side-a:hover { background: var(--indigo-50); }
+.btn-filter-side-b {
+  border-color: rgba(155,89,220,.3);
+  color: var(--violet-1000);
+}
+.btn-filter-side-b:hover { background: var(--violet-50); }
+.filter-pill-a {
+  border-color: rgba(89,89,220,.35) !important;
+  background: var(--indigo-50) !important;
+  color: var(--indigo-1000) !important;
+}
+.filter-pill-a .pill-key { color: rgba(89,89,220,.65) !important; }
+.filter-pill-a .pill-remove { color: var(--indigo-1000) !important; }
+.filter-pill-a .pill-remove:hover { background: var(--indigo-200); }
+
+.filter-pill-b {
+  border-color: rgba(155,89,220,.35) !important;
+  background: var(--violet-50) !important;
+  color: var(--violet-1000) !important;
+}
+.filter-pill-b .pill-key { color: rgba(155,89,220,.65) !important; }
+.filter-pill-b .pill-remove { color: var(--violet-1000) !important; }
+.filter-pill-b .pill-remove:hover { background: var(--violet-200); }
+
+/* Inside sec-groups, pills are smaller to match */
+.sec-group .filter-pill { height: 26px; font-size: 11px; padding: 0 6px 0 7px; }
+
+/* ── Compare / exit buttons ── */
+.btn-compare {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  font-size: 13px; font-weight: 500; color: var(--gray-1000);
+  font-family: var(--font-sans); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.btn-compare:hover { background: var(--gray-100); color: var(--gray-1200); }
+.btn-exit {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border-radius: var(--radius-chip);
+  border: 1px solid rgba(89,89,220,0.35);
+  background: var(--indigo-50);
+  font-size: 13px; font-weight: 600; color: var(--indigo-1000);
+  font-family: var(--font-sans); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  transition: background 0.12s;
+}
+.btn-exit:hover { background: var(--indigo-200); }
+
+/* ── Filter pill ── */
+.filter-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 7px 0 8px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  font-size: 12px; font-weight: 500; color: var(--gray-1200);
+  white-space: nowrap;
+  animation: pill-in 0.14s ease-out;
+}
+@keyframes pill-in  { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: scale(1); } }
+@keyframes pill-out { to   { opacity: 0; transform: scale(0.85); } }
+.pill-key { font-size: 11px; font-weight: 400; color: var(--gray-800); }
+.pill-remove {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 4px;
+  background: transparent; border: none; cursor: pointer; padding: 0;
+  color: var(--gray-800); flex-shrink: 0; transition: background 0.1s;
+}
+.pill-remove:hover { background: var(--gray-200); color: var(--gray-1500); }
+/* Pill ownership dot */
+.pill-dot {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 4px;
+  font-size: 10px; font-weight: 800; flex-shrink: 0; line-height: 1;
+}
+.pill-dot-a { background: var(--indigo-200); color: var(--indigo-1000); }
+.pill-dot-b { background: var(--violet-200); color: var(--violet-1000); }
+
+/* ── Date dropdown ── */
+.ddwrap { position: relative; flex-shrink: 0; display: inline-flex; }
+.date-dd {
+  position: absolute; top: calc(100% + 6px); left: 0;
+  background: var(--surface-white);
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.10), 0 1px 4px rgba(0,0,0,.06);
+  padding: 4px; z-index: 400; min-width: 190px;
+  display: none; flex-direction: column; gap: 1px;
+}
+.date-dd.open { display: flex; }
+.date-dd.dd-right { left: auto; right: 0; }
+.ddo {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: 6px;
+  font-size: 13px; font-weight: 500; font-family: var(--font-sans);
+  color: var(--gray-1200); cursor: pointer; user-select: none; white-space: nowrap;
+  transition: background 0.1s;
+}
+.ddo:hover { background: var(--gray-100); }
+.ddo.sel { background: var(--gray-100); }
+.ddo .ck { width: 16px; height: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.dd-hd { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-800); padding: 8px 10px 3px; }
+.dd-div { height: 1px; background: var(--gray-200); margin: 3px 6px; }
+
+/* ── Disabled tooltip ── */
+.dtwrap { position: relative; flex-shrink: 0; display: inline-flex; }
+.dtip {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  background: var(--gray-1500); color: #fff;
+  font-size: 12px; font-weight: 500;
+  white-space: nowrap; padding: 5px 10px; border-radius: 7px;
+  pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 500;
+}
+.dtip::after {
+  content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: var(--gray-1500);
+}
+.dtwrap:hover .dtip { opacity: 1; }
+
+/* ── Split date chip (Option 2) ── */
+.split-chip {
+  display: inline-flex; align-items: center;
+  height: 32px;
+  border: 1px solid var(--chip-border);
+  border-radius: var(--radius-chip);
+  overflow: hidden; flex-shrink: 0;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.split-chip.active {
+  border-color: var(--indigo-1000);
+  box-shadow: 0 0 0 2px rgba(89,89,220,0.1);
+}
+.split-half {
+  display: flex; align-items: center; gap: 5px;
+  padding: 0 10px; height: 100%;
+  font-size: 13px; font-weight: 500;
+  white-space: nowrap; cursor: pointer; transition: background 0.12s;
+}
+.split-half-a { color: var(--indigo-1000); background: var(--indigo-50); }
+.split-half-a:hover { background: var(--indigo-200); }
+.split-half-b { color: var(--violet-1000); background: var(--violet-50); }
+.split-half-b:hover { background: var(--violet-200); }
+.split-vs {
+  font-size: 11px; font-weight: 700; color: var(--gray-800);
+  padding: 0 6px; flex-shrink: 0; height: 100%;
+  display: flex; align-items: center;
+  border-left: 1px solid var(--gray-300);
+  border-right: 1px solid var(--gray-300);
+  background: var(--gray-100);
+}
+.sab-label {
+  font-size: 11px; font-weight: 700;
+  padding: 1px 5px; border-radius: 4px; line-height: 1.4; flex-shrink: 0;
+}
+.sab-label-a { background: var(--indigo-200); color: var(--indigo-1000); }
+.sab-label-b { background: var(--violet-200); color: var(--violet-1000); }
+
+/* ── Local filter bar ── */
+.local-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  padding: 8px;
+  background: var(--gray-100);
+  border-radius: var(--radius-container);
+  width: 100%;
+}
+.local-bar-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; flex-wrap: nowrap; }
+.local-bar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.local-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 30px; padding: 0 8px 0 10px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  font-size: 12px; font-weight: 500; color: var(--gray-1200);
+  white-space: nowrap; flex-shrink: 0;
+}
+.local-pill-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 3px;
+  background: transparent; border: none; cursor: pointer; padding: 0;
+  color: var(--gray-800); flex-shrink: 0;
+}
+.local-pill-x:hover { background: var(--gray-200); }
+.btn-reset {
+  display: inline-flex; align-items: center;
+  height: 30px; padding: 0 10px;
+  border-radius: var(--radius-chip);
+  border: none; background: transparent;
+  font-size: 12px; font-weight: 500; color: var(--gray-900);
+  font-family: var(--font-sans); cursor: pointer;
+}
+.btn-reset:hover { background: var(--gray-200); }
+.btn-show-by {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 30px; padding: 0 10px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  font-size: 12px; font-weight: 500; color: var(--gray-1200);
+  font-family: var(--font-sans); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.btn-show-by:hover { background: var(--gray-100); }
+.btn-icon-sq {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  cursor: pointer; flex-shrink: 0;
+  color: var(--gray-1000);
+}
+.btn-icon-sq:hover { background: var(--gray-100); }
+/* Shared badge on local bar in compare mode */
+.local-compare-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 20px;
+  font-size: 10px; font-weight: 700; color: var(--gray-800);
+  background: var(--gray-200); border: 1px solid var(--gray-300);
+  flex-shrink: 0; white-space: nowrap; letter-spacing: 0.2px;
+}
+.filter-wrap { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.filter-row-outer { display: flex; align-items: center; gap: 16px; width: 100%; }
+.filter-row-outer .filter-row { flex: 1; min-width: 0; }
+
+/* ── Section tint groups (Option 3) ── */
+.sec-group {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 8px; border-radius: 8px; flex-shrink: 0;
+}
+.sec-group-a { background: rgba(89,89,220,.05); border: 1px solid rgba(89,89,220,.14); }
+.sec-group-b { background: rgba(155,89,220,.05); border: 1px solid rgba(155,89,220,.14); }
+.sec-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; flex-shrink: 0; }
+.sec-group-a .sec-lbl { color: var(--indigo-1000); }
+.sec-group-b .sec-lbl { color: var(--violet-1000); }
+
+/* ── Edge-case split local bar ── */
+.split-local-bar {
+  display: flex; align-items: center;
+  gap: 8px;
+  width: 100%; overflow: visible;
+}
+.split-local-half {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; flex: 1; min-width: 0;
+}
+.split-local-half-a {
+  background: rgba(89,89,220,.05); border: 1px solid rgba(89,89,220,.14);
+  border-radius: 8px; flex: 1;
+}
+.split-local-half-b {
+  background: rgba(155,89,220,.05); border: 1px solid rgba(155,89,220,.14);
+  border-radius: 8px; flex: 1;
+}
+.split-local-vs {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; flex-shrink: 0;
+  font-size: 11px; font-weight: 700; color: var(--gray-800);
+  background: var(--surface-white); letter-spacing: 0.2px;
+}
+.split-local-shared {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; flex-shrink: 0;
+}
+.split-side-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+  padding: 2px 5px; border-radius: 4px; flex-shrink: 0;
+}
+.split-side-label-a { background: var(--indigo-200); color: var(--indigo-1000); }
+.split-side-label-b { background: var(--violet-200); color: var(--violet-1000); }
+
+/* Checkbox control */
+.ec-checkbox {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 500; color: var(--gray-1200);
+  white-space: nowrap; flex-shrink: 0; cursor: pointer; user-select: none;
+}
+.ec-checkbox input[type=checkbox] {
+  width: 14px; height: 14px; accent-color: var(--indigo-1000);
+  flex-shrink: 0; cursor: pointer;
+}
+/* Dropdown chip for local filters */
+.ec-select {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 9px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  font-size: 12px; font-weight: 500; color: var(--gray-1200);
+  font-family: var(--font-sans); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  transition: background 0.12s;
+}
+.ec-select:hover { background: var(--gray-100); }
+/* Segmented tab group (Heatmap / Zoning) */
+.ec-tabs {
+  display: inline-flex; align-items: center;
+  height: 28px;
+  border: 1px solid var(--chip-border);
+  border-radius: var(--radius-chip);
+  overflow: hidden; flex-shrink: 0;
+}
+.ec-tab {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 100%; padding: 0 10px;
+  font-size: 12px; font-weight: 500; color: var(--gray-1000);
+  background: var(--surface-white); cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  white-space: nowrap; user-select: none;
+  border: none; font-family: var(--font-sans);
+}
+.ec-tab + .ec-tab { border-left: 1px solid var(--chip-border); }
+.ec-tab.active { background: var(--gray-1500); color: #fff; }
+.ec-tab:not(.active):hover { background: var(--gray-100); }
+/* Shared right-side toggle (Journey selection / Single view) */
+.ec-toggle-group {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 500; color: var(--gray-1200);
+  white-space: nowrap; flex-shrink: 0;
+}
+.ec-toggle {
+  position: relative; width: 32px; height: 18px; flex-shrink: 0; cursor: pointer;
+}
+.ec-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.ec-toggle-track {
+  position: absolute; inset: 0; border-radius: 9px;
+  background: var(--gray-400); transition: background 0.15s;
+}
+.ec-toggle input:checked + .ec-toggle-track { background: var(--indigo-1000); }
+.ec-toggle-thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; transition: transform 0.15s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.ec-toggle input:checked ~ .ec-toggle-thumb { transform: translateX(14px); }
+/* View mode selector (Single/Split) */
+.ec-view-select {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 9px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  font-size: 12px; font-weight: 500; color: var(--gray-1200);
+  font-family: var(--font-sans); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.ec-view-select:hover { background: var(--gray-100); }
+/* Reset link */
+.ec-reset {
+  font-size: 11px; font-weight: 500; color: var(--gray-900);
+  background: none; border: none; cursor: pointer; padding: 0 2px;
+  font-family: var(--font-sans); flex-shrink: 0;
+  transition: color 0.1s;
+}
+.ec-reset:hover { color: var(--gray-1200); }
+
+/* ── Snapshot navigator ── */
+.snap-nav {
+  display: inline-flex; align-items: center; gap: 2px;
+  margin-left: auto; flex-shrink: 0;
+}
+.snap-arrow {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 6px;
+  border: none; background: transparent;
+  color: var(--gray-900); cursor: pointer; flex-shrink: 0;
+  font-family: var(--font-sans); transition: background 0.1s;
+}
+.snap-arrow:hover { background: var(--gray-200); }
+.snap-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
+.snap-pick {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 7px;
+  border: 1px solid var(--chip-border);
+  background: var(--surface-white);
+  color: var(--gray-1000); cursor: pointer; flex-shrink: 0;
+  transition: background 0.1s;
+}
+.snap-pick:hover { background: var(--gray-100); }
+
+/* ── Annotation ── */
+.annotation {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 10px 12px;
+  background: var(--gray-100); border: 1px solid var(--gray-300); border-radius: 8px;
+  font-size: 12px; color: var(--gray-900); line-height: 1.6;
+}
+.annotation svg { flex-shrink: 0; margin-top: 1px; }
+.annotation strong { color: var(--gray-1200); }
+
+svg { display: block; flex-shrink: 0; }
+
+/* ── Combo filter pill (Option 4b) ── */
+.combo-filter-pill {
+  display: inline-flex; align-items: stretch;
+  height: 28px;
+  border: 1px solid var(--chip-border);
+  border-radius: var(--radius-chip);
+  overflow: visible; flex-shrink: 0;
+  animation: pill-in 0.14s ease-out;
+}
+.combo-fp-key {
+  display: flex; align-items: center;
+  padding: 0 7px 0 8px;
+  font-size: 11px; font-weight: 400; color: var(--gray-800);
+  white-space: nowrap; flex-shrink: 0;
+  border-right: 1px solid var(--gray-300);
+  background: var(--surface-white);
+  border-radius: var(--radius-chip) 0 0 var(--radius-chip);
+}
+.combo-fp-half {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0 7px; height: 100%;
+  font-size: 12px; font-weight: 500;
+  white-space: nowrap; cursor: pointer;
+  transition: background 0.12s;
+}
+.combo-fp-half-a { color: var(--indigo-1000); background: var(--indigo-50); }
+.combo-fp-half-a:hover { background: var(--indigo-200); }
+.combo-fp-half-b { color: var(--violet-1000); background: var(--violet-50); }
+.combo-fp-half-b:hover { background: var(--violet-200); }
+.combo-fp-divider {
+  width: 1px; background: var(--gray-300);
+  align-self: stretch; flex-shrink: 0;
+}
+.combo-fp-remove {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; align-self: stretch;
+  background: var(--surface-white); border: none; border-left: 1px solid var(--gray-300);
+  cursor: pointer; padding: 0; color: var(--gray-800); flex-shrink: 0;
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+  transition: background 0.1s, color 0.1s;
+}
+.combo-fp-remove:hover { background: var(--gray-200); color: var(--gray-1500); }
+/* ddwrap inside combo pill fills height */
+.combo-filter-pill .ddwrap { align-self: stretch; }
+
+/* ── Combined A|B date chip (Option 4b) ── */
+.combo-date-chip {
+  display: inline-flex; align-items: stretch;
+  height: 32px;
+  border: 1px solid var(--chip-border);
+  border-radius: var(--radius-chip);
+  overflow: hidden; flex-shrink: 0;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.combo-date-chip.active {
+  border-color: var(--indigo-1000);
+  box-shadow: 0 0 0 2px rgba(89,89,220,0.1);
+}
+.combo-half {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 0 10px; height: 100%;
+  font-size: 13px; font-weight: 500;
+  white-space: nowrap; cursor: pointer;
+  transition: background 0.12s;
+}
+.combo-half-a { color: var(--indigo-1000); background: var(--indigo-50); }
+.combo-half-a:hover { background: var(--indigo-200); }
+.combo-half-b { color: var(--violet-1000); background: var(--violet-50); }
+.combo-half-b:hover { background: var(--violet-200); }
+.combo-divider {
+  width: 1px; background: var(--gray-300);
+  align-self: stretch; flex-shrink: 0;
+}
+
+/* ── Other options collapsible ── */
+.other-options-toggle {
+  display: flex; justify-content: center;
+  margin: 8px 0 4px;
+}
+.btn-other-options {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 18px;
+  border-radius: 20px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-white);
+  font-size: 13px; font-weight: 500; color: var(--gray-1000);
+  font-family: var(--font-sans); cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.btn-other-options:hover { background: var(--gray-100); color: var(--gray-1200); border-color: var(--gray-400); }
+.btn-other-options svg { transition: transform 0.2s; }
+.btn-other-options[aria-expanded="true"] svg { transform: rotate(180deg); }
+.other-options-drawer { display: flex; flex-direction: column; gap: 24px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Compare Mode — Entry Point Exploration</h1>
+  <p>4 options for how compare sits in the global filter row. All options include the local filter bar below — local filters are always shared across both sides (they're page-level, not comparable). Data source disabled in compare (v1), each date gets its own dropdown, per-side filter CTAs.</p>
+  <div class="scope-pills">
+    <div class="scope-pill scope-pill-indigo">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1.5" y="2" width="4" height="8" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="6.5" y="2" width="4" height="8" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+      Local bar: shared A &amp; B
+    </div>
+    <div class="scope-pill scope-pill-orange">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.2"/><path d="M4 6h4M6 4v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Data source: disabled in compare
+    </div>
+    <div class="scope-pill scope-pill-gray">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 3.5h8M3.5 6h5M5 8.5h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Filter: per-side, color-coded
+    </div>
+    <div class="scope-pill scope-pill-gray">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1.5" y="2" width="9" height="8" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 1v2M8 1v2M1.5 4.5h9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Date: independent dropdown per side
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     OPTION 3 — Tinted sections  ★ FAVOURITE
+══════════════════════════════════════════ -->
+<div class="option-card">
+  <div class="option-card-head">
+    <div class="option-num">3</div>
+    <div class="option-title-block">
+      <div class="option-name">Tinted sections — A group and B group visually grouped</div>
+      <div class="option-desc">Date chips are wrapped in tinted grouping containers (A=indigo, B=violet) with a vs badge between them. Data source floats outside both groups as shared context.</div>
+    </div>
+    <div class="option-tag tag-c">Most readable</div>
+  </div>
+  <div class="option-card-body">
+    <div>
+      <div class="state-label">Default → click Compare</div>
+      <div class="filter-wrap">
+      <div class="filter-row-outer">
+      <div class="filter-row" id="o3-row">
+        <div class="filter-controls">
+          <div class="dtwrap" id="o3-dtwrap">
+            <div class="g-chip" id="o3-ds">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><ellipse cx="7" cy="3.5" rx="4" ry="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M3 3.5v7c0 .828 1.79 1.5 4 1.5s4-.672 4-1.5v-7" stroke="#626b76" stroke-width="1.2"/><path d="M3 7c0 .828 1.79 1.5 4 1.5S11 7.828 11 7" stroke="#626b76" stroke-width="1.2"/></svg>
+              All data sources
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="dtip">Not comparable in v1</div>
+          </div>
+          <!-- Single date (default) -->
+          <div class="g-chip" id="o3-date-single">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2.5" width="10" height="9" rx="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M5 1.5v2M9 1.5v2M2 5.5h10" stroke="#626b76" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Last 7 days
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <!-- Shared filter (default only) -->
+          <div class="g-chip" id="o3-filter-shared">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h10M4 7h6M6 10h2" stroke="#626b76" stroke-width="1.3" stroke-linecap="round"/></svg>
+            Filter
+          </div>
+          <!-- Section A (hidden by default) -->
+          <div class="sec-group sec-group-a" id="o3-sec-a" style="display:none">
+            <span class="sec-lbl">A</span>
+            <div class="ddwrap">
+              <div class="g-chip g-chip-a" style="height:28px; font-size:12px;" onclick="toggleDD('o3-dda')">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="10" height="9" rx="1.5" stroke="#5959dc" stroke-width="1.2"/><path d="M4.5 1v2M8.5 1v2M1.5 5h10" stroke="#5959dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+                <span id="o3-a-lbl">Last 7 days</span>
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#5959dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd" id="o3-dda"></div>
+            </div>
+            <div id="o3-pills-a" style="display:contents;"></div>
+            <button class="btn-filter-side btn-filter-side-a" style="height:26px; font-size:11px;" onclick="addPillSide('o3-pills-a','a')">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.5 3h9M3 6h6M4.5 9h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              Filter
+            </button>
+          </div>
+          <div class="vs" id="o3-vs" style="display:none">vs</div>
+          <!-- Section B (hidden by default) -->
+          <div class="sec-group sec-group-b" id="o3-sec-b" style="display:none">
+            <span class="sec-lbl">B</span>
+            <div class="ddwrap">
+              <div class="g-chip g-chip-b" style="height:28px; font-size:12px;" onclick="toggleDD('o3-ddb')">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="10" height="9" rx="1.5" stroke="#9b59dc" stroke-width="1.2"/><path d="M4.5 1v2M8.5 1v2M1.5 5h10" stroke="#9b59dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+                <span id="o3-b-lbl">Last 7 days</span>
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#9b59dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd dd-right" id="o3-ddb"></div>
+            </div>
+            <div id="o3-pills-b" style="display:contents;"></div>
+            <button class="btn-filter-side btn-filter-side-b" style="height:26px; font-size:11px;" onclick="addPillSide('o3-pills-b','b')">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.5 3h9M3 6h6M4.5 9h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              Filter
+            </button>
+          </div>
+        </div>
+      </div>
+      <button class="btn-compare" id="o3-btn" onclick="o3Toggle()">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="7.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 6.5H7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Compare
+      </button>
+      </div><!-- /filter-row-outer -->
+      <div class="local-bar" id="o3-local"></div>
+      </div><!-- /filter-wrap -->
+    </div>
+    <div class="annotation">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#747e8a" stroke-width="1.2"/><path d="M7 6v4M7 4.5v.5" stroke="#747e8a" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span><strong>Trade-off:</strong> Tinted containers make the A/B split immediately scannable — each group owns its own date + filter. Pills appear color-coded inside the group they belong to. Data source floats outside as shared context. Good foundation for future expansion.</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     OPTION 4 — Symmetric pair
+══════════════════════════════════════════ -->
+<div class="option-card">
+  <div class="option-card-head">
+    <div class="option-num">4</div>
+    <div class="option-title-block">
+      <div class="option-name">Symmetric pair — two equal date chips with vs between</div>
+      <div class="option-desc">Neither side is "original". Both A and B chips appear as equals. The pre-compare date value becomes A's default silently. Clearest signal that the user is in a different mode.</div>
+    </div>
+    <div class="option-tag tag-d">Clearest intent</div>
+  </div>
+  <div class="option-card-body">
+    <div>
+      <div class="state-label">Default → click Compare</div>
+      <div class="filter-wrap">
+      <div class="filter-row-outer">
+      <div class="filter-row" id="o4-row">
+        <div class="filter-controls">
+          <div class="dtwrap" id="o4-dtwrap">
+            <div class="g-chip" id="o4-ds">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><ellipse cx="7" cy="3.5" rx="4" ry="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M3 3.5v7c0 .828 1.79 1.5 4 1.5s4-.672 4-1.5v-7" stroke="#626b76" stroke-width="1.2"/><path d="M3 7c0 .828 1.79 1.5 4 1.5S11 7.828 11 7" stroke="#626b76" stroke-width="1.2"/></svg>
+              All data sources
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="dtip">Not comparable in v1</div>
+          </div>
+          <!-- Single date (default) -->
+          <div class="g-chip" id="o4-date-single">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2.5" width="10" height="9" rx="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M5 1.5v2M9 1.5v2M2 5.5h10" stroke="#626b76" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Last 7 days
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <!-- Shared filter (default only) -->
+          <div class="g-chip" id="o4-filter-shared">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h10M4 7h6M6 10h2" stroke="#626b76" stroke-width="1.3" stroke-linecap="round"/></svg>
+            Filter
+          </div>
+          <!-- A chip + filter (hidden) -->
+          <div class="ddwrap" id="o4-chip-a" style="display:none">
+            <div class="g-chip g-chip-a" onclick="toggleDD('o4-dda')">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2.5" width="10" height="9" rx="1.5" stroke="#5959dc" stroke-width="1.2"/><path d="M5 1.5v2M9 1.5v2M2 5.5h10" stroke="#5959dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+              <span class="ab-label ab-label-a">A</span>
+              <span id="o4-a-lbl">Last 7 days</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#5959dc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="date-dd" id="o4-dda"></div>
+          </div>
+          <div id="o4-pills-a" style="display:contents;"></div>
+          <button class="btn-filter-side btn-filter-side-a" id="o4-filter-a" style="display:none" onclick="addPillSide('o4-pills-a','a')">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 3.5h9M3.5 6.5h6M5 9.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Filter A
+          </button>
+          <div class="vs" id="o4-vs" style="display:none">vs</div>
+          <!-- B chip + filter (hidden) -->
+          <div class="ddwrap" id="o4-chip-b" style="display:none">
+            <div class="g-chip g-chip-b" onclick="toggleDD('o4-ddb')">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2.5" width="10" height="9" rx="1.5" stroke="#9b59dc" stroke-width="1.2"/><path d="M5 1.5v2M9 1.5v2M2 5.5h10" stroke="#9b59dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+              <span class="ab-label ab-label-b">B</span>
+              <span id="o4-b-lbl">Last 7 days</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#9b59dc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="date-dd dd-right" id="o4-ddb"></div>
+          </div>
+          <div id="o4-pills-b" style="display:contents;"></div>
+          <button class="btn-filter-side btn-filter-side-b" id="o4-filter-b" style="display:none" onclick="addPillSide('o4-pills-b','b')">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 3.5h9M3.5 6.5h6M5 9.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Filter B
+          </button>
+        </div>
+      </div>
+      <button class="btn-compare" id="o4-btn" onclick="o4Toggle()">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="7.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 6.5H7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Compare
+      </button>
+      </div><!-- /filter-row-outer -->
+      <div class="local-bar" id="o4-local"></div>
+      </div><!-- /filter-wrap -->
+    </div>
+    <div class="annotation">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#747e8a" stroke-width="1.2"/><path d="M7 6v4M7 4.5v.5" stroke="#747e8a" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span><strong>Trade-off:</strong> No "original" side — A and B are treated as equals. Each side gets its own Filter button for per-side segmentation. The row looks meaningfully different from the default state, clearly signaling the user is in a distinct mode. Closest to how Page Comparator works today.</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     OPTION 4B — Symmetric pair, inline date pickers
+══════════════════════════════════════════ -->
+<div class="option-card">
+  <div class="option-card-head">
+    <div class="option-num" style="background:var(--gray-900);">4b</div>
+    <div class="option-title-block">
+      <div class="option-name">Symmetric pair — combined date chip with two pickers</div>
+      <div class="option-desc">Same as option 4 but the two date chips are merged into a single pill showing A and B side-by-side. One combined chip, two independent dropdowns. Saves horizontal space while keeping both periods visible.</div>
+    </div>
+    <div class="option-tag tag-d">Most compact</div>
+  </div>
+  <div class="option-card-body">
+    <div>
+      <div class="state-label">Default → click Compare</div>
+      <div class="filter-wrap">
+      <div class="filter-row-outer">
+      <div class="filter-row" id="o4b-row">
+        <div class="filter-controls">
+          <div class="dtwrap" id="o4b-dtwrap">
+            <div class="g-chip" id="o4b-ds">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><ellipse cx="7" cy="3.5" rx="4" ry="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M3 3.5v7c0 .828 1.79 1.5 4 1.5s4-.672 4-1.5v-7" stroke="#626b76" stroke-width="1.2"/><path d="M3 7c0 .828 1.79 1.5 4 1.5S11 7.828 11 7" stroke="#626b76" stroke-width="1.2"/></svg>
+              All data sources
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="dtip">Not comparable in v1</div>
+          </div>
+          <!-- Single date chip (default) -->
+          <div class="g-chip" id="o4b-date-single">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2.5" width="10" height="9" rx="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M5 1.5v2M9 1.5v2M2 5.5h10" stroke="#626b76" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Last 7 days
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <!-- Shared filter (default only) -->
+          <div class="g-chip" id="o4b-filter-shared">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h10M4 7h6M6 10h2" stroke="#626b76" stroke-width="1.3" stroke-linecap="round"/></svg>
+            Filter
+          </div>
+          <!-- Combined A|B date chip (compare only) -->
+          <div class="combo-date-chip" id="o4b-combo" style="display:none">
+            <div class="ddwrap">
+              <div class="combo-half combo-half-a" onclick="toggleDD('o4b-dda')">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="10" height="9" rx="1.5" stroke="#5959dc" stroke-width="1.2"/><path d="M4.5 1v2M8.5 1v2M1.5 5h10" stroke="#5959dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+                <span class="ab-label ab-label-a">A</span>
+                <span id="o4b-a-lbl">Last 7 days</span>
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#5959dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd" id="o4b-dda"></div>
+            </div>
+            <div class="combo-divider"></div>
+            <div class="ddwrap">
+              <div class="combo-half combo-half-b" onclick="toggleDD('o4b-ddb')">
+                <span class="ab-label ab-label-b">B</span>
+                <span id="o4b-b-lbl">Last 7 days</span>
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#9b59dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd dd-right" id="o4b-ddb"></div>
+            </div>
+          </div>
+          <!-- Single filter button + combo pills (compare only) -->
+          <div id="o4b-pills" style="display:contents;"></div>
+          <button class="btn-filter-side" id="o4b-filter-btn" style="display:none" onclick="addComboPill('o4b-pills')">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 3.5h9M3.5 6.5h6M5 9.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Filter
+          </button>
+        </div>
+      </div>
+      <button class="btn-compare" id="o4b-btn" onclick="o4bToggle()">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="7.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 6.5H7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Compare
+      </button>
+      </div><!-- /filter-row-outer -->
+      <div class="local-bar" id="o4b-local"></div>
+      </div><!-- /filter-wrap -->
+    </div>
+    <div class="annotation">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#747e8a" stroke-width="1.2"/><path d="M7 6v4M7 4.5v.5" stroke="#747e8a" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span><strong>Trade-off:</strong> The two date periods live in one merged chip — A on the left, B on the right, each opening its own dropdown. Saves one chip-slot vs. Option 4 while keeping the symmetric feel. Best when horizontal space is constrained.</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     EDGE CASE A — Journey Analysis (per-side local filters)
+══════════════════════════════════════════ -->
+<div class="option-card">
+  <div class="option-card-head">
+    <div class="option-num" style="background:var(--gray-800);">EC</div>
+    <div class="option-title-block">
+      <div class="option-name">Edge case — Journey Analysis: per-side local filters</div>
+      <div class="option-desc">Journey Analysis has module-level filters that are comparable: Reverse journey toggle and journey type selection. Each side gets its own copy. A shared "Journey selection" toggle sits at the far right, outside both sides.</div>
+    </div>
+    <div class="option-tag tag-c">Journey Analysis</div>
+  </div>
+  <div class="option-card-body">
+    <div>
+      <div class="state-label">Default → click Compare</div>
+      <div class="filter-wrap">
+
+        <!-- Global filter row -->
+        <div class="filter-row-outer">
+          <div class="filter-row" id="eca-row">
+            <div class="filter-controls">
+              <div class="dtwrap">
+                <div class="g-chip" id="eca-ds">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><ellipse cx="7" cy="3.5" rx="4" ry="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M3 3.5v7c0 .828 1.79 1.5 4 1.5s4-.672 4-1.5v-7" stroke="#626b76" stroke-width="1.2"/><path d="M3 7c0 .828 1.79 1.5 4 1.5S11 7.828 11 7" stroke="#626b76" stroke-width="1.2"/></svg>
+                  All data sources
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="dtip">Not comparable in v1</div>
+              </div>
+              <!-- Default date + filter -->
+              <div class="g-chip" id="eca-date-single">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2.5" width="10" height="9" rx="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M5 1.5v2M9 1.5v2M2 5.5h10" stroke="#626b76" stroke-width="1.2" stroke-linecap="round"/></svg>
+                Last 7 days
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="g-chip" id="eca-filter-shared">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h10M4 7h6M6 10h2" stroke="#626b76" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Filter
+              </div>
+              <!-- Section A (compare only) -->
+              <div class="sec-group sec-group-a" id="eca-sec-a" style="display:none">
+                <span class="sec-lbl">A</span>
+                <div class="ddwrap">
+                  <div class="g-chip g-chip-a" style="height:28px;font-size:12px;" onclick="toggleDD('eca-dda')">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="10" height="9" rx="1.5" stroke="#5959dc" stroke-width="1.2"/><path d="M4.5 1v2M8.5 1v2M1.5 5h10" stroke="#5959dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+                    <span id="eca-a-lbl">Last 7 days</span>
+                    <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#5959dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="date-dd" id="eca-dda"></div>
+                </div>
+                <div id="eca-pills-a" style="display:contents;"></div>
+                <button class="btn-filter-side btn-filter-side-a" style="height:26px;font-size:11px;" onclick="addPillSide('eca-pills-a','a')">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.5 3h9M3 6h6M4.5 9h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                  Filter
+                </button>
+              </div>
+              <div class="vs" id="eca-vs" style="display:none">vs</div>
+              <!-- Section B (compare only) -->
+              <div class="sec-group sec-group-b" id="eca-sec-b" style="display:none">
+                <span class="sec-lbl">B</span>
+                <div class="ddwrap">
+                  <div class="g-chip g-chip-b" style="height:28px;font-size:12px;" onclick="toggleDD('eca-ddb')">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="10" height="9" rx="1.5" stroke="#9b59dc" stroke-width="1.2"/><path d="M4.5 1v2M8.5 1v2M1.5 5h10" stroke="#9b59dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+                    <span id="eca-b-lbl">Last 7 days</span>
+                    <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#9b59dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="date-dd dd-right" id="eca-ddb"></div>
+                </div>
+                <div id="eca-pills-b" style="display:contents;"></div>
+                <button class="btn-filter-side btn-filter-side-b" style="height:26px;font-size:11px;" onclick="addPillSide('eca-pills-b','b')">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.5 3h9M3 6h6M4.5 9h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                  Filter
+                </button>
+              </div>
+            </div>
+          </div>
+          <button class="btn-compare" id="eca-btn" onclick="ecaToggle()">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="7.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 6.5H7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Compare
+          </button>
+        </div><!-- /filter-row-outer -->
+
+        <!-- Default local bar (single) -->
+        <div class="local-bar" id="eca-local-default">
+          <div class="local-bar-left">
+            <div class="ec-checkbox" style="padding:0 2px;">
+              <input type="checkbox" style="width:14px;height:14px;accent-color:var(--indigo-1000);cursor:pointer;">
+              <span style="font-size:12px;font-weight:500;color:var(--gray-1200);">Reverse journey</span>
+            </div>
+            <div class="ddwrap">
+              <div class="ec-select" onclick="toggleDD('eca-jtype-default')">
+                Journeys from landing page gr…
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd" id="eca-jtype-default">
+                <div class="ddo sel" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Journeys from landing page group</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>All journeys</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Journeys to exit page group</div>
+              </div>
+            </div>
+          </div>
+          <div class="local-bar-right">
+            <label class="ec-toggle-group">
+              <label class="ec-toggle">
+                <input type="checkbox" checked>
+                <div class="ec-toggle-track"></div>
+                <div class="ec-toggle-thumb"></div>
+              </label>
+              Journey selection
+            </label>
+          </div>
+        </div>
+
+        <!-- Per-side local bar (compare only) -->
+        <div class="split-local-bar" id="eca-local-compare" style="display:none">
+          <div class="split-local-half split-local-half-a">
+            <span class="split-side-label split-side-label-a">A</span>
+            <label class="ec-checkbox">
+              <input type="checkbox"> Reverse journey
+            </label>
+            <div class="ddwrap">
+              <div class="ec-select" onclick="toggleDD('eca-jtype-a')">
+                Journeys from landing page gr…
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd" id="eca-jtype-a">
+                <div class="ddo sel" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Journeys from landing page group</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>All journeys</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Journeys to exit page group</div>
+              </div>
+            </div>
+            <button class="ec-reset">Reset</button>
+          </div>
+          <div class="split-local-vs">vs</div>
+          <div class="split-local-half split-local-half-b">
+            <span class="split-side-label split-side-label-b">B</span>
+            <label class="ec-checkbox">
+              <input type="checkbox"> Reverse journey
+            </label>
+            <div class="ddwrap">
+              <div class="ec-select" onclick="toggleDD('eca-jtype-b')">
+                Journeys from landing page gr…
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd dd-right" id="eca-jtype-b">
+                <div class="ddo sel" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Journeys from landing page group</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>All journeys</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Journeys to exit page group</div>
+              </div>
+            </div>
+            <button class="ec-reset">Reset</button>
+          </div>
+          <div class="split-local-shared">
+            <label class="ec-toggle-group">
+              <label class="ec-toggle">
+                <input type="checkbox" checked>
+                <div class="ec-toggle-track"></div>
+                <div class="ec-toggle-thumb"></div>
+              </label>
+              Journey selection
+            </label>
+          </div>
+        </div>
+
+      </div><!-- /filter-wrap -->
+    </div>
+    <div class="annotation">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#747e8a" stroke-width="1.2"/><path d="M7 6v4M7 4.5v.5" stroke="#747e8a" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span><strong>Journey Analysis edge case:</strong> In default state the local bar is unified. On compare, it splits into A/B — each side owns its journey type and reverse toggle. The "Journey selection" toggle is shared across both sides so it stays outside the split at the far right.</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     EDGE CASE B — Zoning / Heatmap (per-side local filters)
+══════════════════════════════════════════ -->
+<div class="option-card">
+  <div class="option-card-head">
+    <div class="option-num" style="background:var(--gray-800);">EC</div>
+    <div class="option-title-block">
+      <div class="option-name">Edge case — Zoning / Heatmap: per-side view mode + metric</div>
+      <div class="option-desc">Zoning and Heatmap have a view-mode tab (Heatmap / Zoning) and a metric dropdown that are independently comparable per side. A "Single view" selector sits at the far right as a shared display setting.</div>
+    </div>
+    <div class="option-tag tag-d">Zoning / Heatmap</div>
+  </div>
+  <div class="option-card-body">
+    <div>
+      <div class="state-label">Default → click Compare</div>
+      <div class="filter-wrap">
+
+        <!-- Global filter row -->
+        <div class="filter-row-outer">
+          <div class="filter-row" id="ecb-row">
+            <div class="filter-controls">
+              <div class="dtwrap">
+                <div class="g-chip" id="ecb-ds">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><ellipse cx="7" cy="3.5" rx="4" ry="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M3 3.5v7c0 .828 1.79 1.5 4 1.5s4-.672 4-1.5v-7" stroke="#626b76" stroke-width="1.2"/><path d="M3 7c0 .828 1.79 1.5 4 1.5S11 7.828 11 7" stroke="#626b76" stroke-width="1.2"/></svg>
+                  All data sources
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="dtip">Not comparable in v1</div>
+              </div>
+              <div class="g-chip" id="ecb-date-single">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2.5" width="10" height="9" rx="1.5" stroke="#626b76" stroke-width="1.2"/><path d="M5 1.5v2M9 1.5v2M2 5.5h10" stroke="#626b76" stroke-width="1.2" stroke-linecap="round"/></svg>
+                Last 7 days
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#88919c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="g-chip" id="ecb-filter-shared">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h10M4 7h6M6 10h2" stroke="#626b76" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Filter
+              </div>
+              <!-- Section A (compare only) -->
+              <div class="sec-group sec-group-a" id="ecb-sec-a" style="display:none">
+                <span class="sec-lbl">A</span>
+                <div class="ddwrap">
+                  <div class="g-chip g-chip-a" style="height:28px;font-size:12px;" onclick="toggleDD('ecb-dda')">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="10" height="9" rx="1.5" stroke="#5959dc" stroke-width="1.2"/><path d="M4.5 1v2M8.5 1v2M1.5 5h10" stroke="#5959dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+                    <span id="ecb-a-lbl">Last 7 days</span>
+                    <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#5959dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="date-dd" id="ecb-dda"></div>
+                </div>
+                <div id="ecb-pills-a" style="display:contents;"></div>
+                <button class="btn-filter-side btn-filter-side-a" style="height:26px;font-size:11px;" onclick="addPillSide('ecb-pills-a','a')">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.5 3h9M3 6h6M4.5 9h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                  Filter
+                </button>
+              </div>
+              <div class="vs" id="ecb-vs" style="display:none">vs</div>
+              <!-- Section B (compare only) -->
+              <div class="sec-group sec-group-b" id="ecb-sec-b" style="display:none">
+                <span class="sec-lbl">B</span>
+                <div class="ddwrap">
+                  <div class="g-chip g-chip-b" style="height:28px;font-size:12px;" onclick="toggleDD('ecb-ddb')">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="10" height="9" rx="1.5" stroke="#9b59dc" stroke-width="1.2"/><path d="M4.5 1v2M8.5 1v2M1.5 5h10" stroke="#9b59dc" stroke-width="1.2" stroke-linecap="round"/></svg>
+                    <span id="ecb-b-lbl">Last 7 days</span>
+                    <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#9b59dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="date-dd dd-right" id="ecb-ddb"></div>
+                </div>
+                <div id="ecb-pills-b" style="display:contents;"></div>
+                <button class="btn-filter-side btn-filter-side-b" style="height:26px;font-size:11px;" onclick="addPillSide('ecb-pills-b','b')">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.5 3h9M3 6h6M4.5 9h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                  Filter
+                </button>
+              </div>
+            </div>
+          </div>
+          <button class="btn-compare" id="ecb-btn" onclick="ecbToggle()">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="7.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 6.5H7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Compare
+          </button>
+        </div><!-- /filter-row-outer -->
+
+        <!-- Default local bar (single) -->
+        <div class="local-bar" id="ecb-local-default">
+          <div class="local-bar-left">
+            <div class="ec-tabs" id="ecb-tabs-default">
+              <button class="ec-tab" onclick="ecbSetTab('default','heatmap',this)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".5"/><rect x="6.5" y="1" width="4.5" height="4.5" rx="1" fill="currentColor"/><rect x="1" y="6.5" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".2"/><rect x="6.5" y="6.5" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".7"/></svg>
+                Heatmap
+              </button>
+              <button class="ec-tab active" onclick="ecbSetTab('default','zoning',this)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1 5h10M5 1v10" stroke="currentColor" stroke-width="1.2"/></svg>
+                Zoning
+              </button>
+            </div>
+            <div class="ddwrap">
+              <div class="ec-select" onclick="toggleDD('ecb-metric-default')">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 9.5L4.5 4 7 7l2-3.5" stroke="#626b76" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Click rate (pageview lev…)
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd" id="ecb-metric-default">
+                <div class="ddo sel" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Click rate (pageview level)</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Click rate (element level)</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Scroll reach</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Exposure rate</div>
+              </div>
+            </div>
+          </div>
+          <div class="local-bar-right">
+            <div class="snap-nav">
+              <button class="snap-arrow">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 2.5L4.5 6.5L8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button class="snap-pick" title="Change snapshot">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2" width="8" height="10" rx="1.5" stroke="#626b76" stroke-width="1.3"/><path d="M10.5 4.5h1a1 1 0 011 1V13a1 1 0 01-1 1h-7a1 1 0 01-1-1v-.5" stroke="#626b76" stroke-width="1.3" stroke-linecap="round"/></svg>
+              </button>
+              <button class="snap-arrow">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M5 2.5L8.5 6.5L5 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <div class="ec-view-select" onclick="ecbCycleView(this)">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="4.5" height="10" rx="1" stroke="#626b76" stroke-width="1.1"/><rect x="6.5" y="1" width="4.5" height="10" rx="1" stroke="#626b76" stroke-width="1.1"/></svg>
+              <span id="ecb-view-lbl">Single</span>
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-side local bar (compare only) -->
+        <div class="split-local-bar" id="ecb-local-compare" style="display:none">
+          <div class="split-local-half split-local-half-a">
+            <span class="split-side-label split-side-label-a">A</span>
+            <div class="ec-tabs" id="ecb-tabs-a">
+              <button class="ec-tab" onclick="ecbSetTab('a','heatmap',this)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".5"/><rect x="6.5" y="1" width="4.5" height="4.5" rx="1" fill="currentColor"/><rect x="1" y="6.5" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".2"/><rect x="6.5" y="6.5" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".7"/></svg>
+                Heatmap
+              </button>
+              <button class="ec-tab active" onclick="ecbSetTab('a','zoning',this)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1 5h10M5 1v10" stroke="currentColor" stroke-width="1.2"/></svg>
+                Zoning
+              </button>
+            </div>
+            <div class="ddwrap">
+              <div class="ec-select" onclick="toggleDD('ecb-metric-a')">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 9.5L4.5 4 7 7l2-3.5" stroke="#626b76" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Click rate (pageview lev…)
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd" id="ecb-metric-a">
+                <div class="ddo sel" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Click rate (pageview level)</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Click rate (element level)</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Scroll reach</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Exposure rate</div>
+              </div>
+            </div>
+            <button class="ec-reset">Reset</button>
+            <div class="snap-nav">
+              <button class="snap-arrow"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 2.5L4.5 6.5L8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="snap-pick" title="Change snapshot"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2" width="8" height="10" rx="1.5" stroke="#626b76" stroke-width="1.3"/><path d="M10.5 4.5h1a1 1 0 011 1V13a1 1 0 01-1 1h-7a1 1 0 01-1-1v-.5" stroke="#626b76" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+              <button class="snap-arrow"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M5 2.5L8.5 6.5L5 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
+          <div class="split-local-vs">vs</div>
+          <div class="split-local-half split-local-half-b">
+            <span class="split-side-label split-side-label-b">B</span>
+            <div class="ec-tabs" id="ecb-tabs-b">
+              <button class="ec-tab" onclick="ecbSetTab('b','heatmap',this)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".5"/><rect x="6.5" y="1" width="4.5" height="4.5" rx="1" fill="currentColor"/><rect x="1" y="6.5" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".2"/><rect x="6.5" y="6.5" width="4.5" height="4.5" rx="1" fill="currentColor" opacity=".7"/></svg>
+                Heatmap
+              </button>
+              <button class="ec-tab active" onclick="ecbSetTab('b','zoning',this)">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1 5h10M5 1v10" stroke="currentColor" stroke-width="1.2"/></svg>
+                Zoning
+              </button>
+            </div>
+            <div class="ddwrap">
+              <div class="ec-select" onclick="toggleDD('ecb-metric-b')">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 9.5L4.5 4 7 7l2-3.5" stroke="#626b76" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Click rate (pageview lev…)
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="date-dd dd-right" id="ecb-metric-b">
+                <div class="ddo sel" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Click rate (pageview level)</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Click rate (element level)</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Scroll reach</div>
+                <div class="ddo" onclick="this.closest('.date-dd').classList.remove('open')"><span class="ck"></span>Exposure rate</div>
+              </div>
+            </div>
+            <button class="ec-reset">Reset</button>
+            <div class="snap-nav">
+              <button class="snap-arrow"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 2.5L4.5 6.5L8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="snap-pick" title="Change snapshot"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2" width="8" height="10" rx="1.5" stroke="#626b76" stroke-width="1.3"/><path d="M10.5 4.5h1a1 1 0 011 1V13a1 1 0 01-1 1h-7a1 1 0 01-1-1v-.5" stroke="#626b76" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+              <button class="snap-arrow"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M5 2.5L8.5 6.5L5 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
+          <div class="split-local-shared">
+            <div class="ec-view-select" onclick="ecbCycleView(this)">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="4.5" height="10" rx="1" stroke="#626b76" stroke-width="1.1"/><rect x="6.5" y="1" width="4.5" height="10" rx="1" stroke="#626b76" stroke-width="1.1"/></svg>
+              Single
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </div><!-- /split-local-bar -->
+
+      </div><!-- /filter-wrap -->
+    </div>
+    <div class="annotation">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#747e8a" stroke-width="1.2"/><path d="M7 6v4M7 4.5v.5" stroke="#747e8a" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span><strong>Zoning/Heatmap edge case:</strong> In default the local bar shows a single Heatmap/Zoning tab switcher and metric dropdown. On compare, it splits — each side can independently pick view mode and metric. The "Single/Split" view selector stays shared at the far right.</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- OPTIONS 1 & 2 preserved in git history -->
+
+
+<script>
+/* ── Local bar HTML ── */
+function localBarHTML(compareActive) {
+  const badge = compareActive
+    ? `<span class="local-compare-badge">Shared A &amp; B</span>`
+    : '';
+  return `
+    <div class="local-bar-left">
+      <div class="local-pill">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1.5" width="10" height="9" rx="1.5" stroke="#626b76" stroke-width="1.1"/><path d="M3.5 1.5v1M8.5 1.5v1" stroke="#626b76" stroke-width="1.1" stroke-linecap="round"/></svg>
+        <span style="font-size:10px;color:var(--gray-800);">Page</span> PDP
+        <button class="local-pill-x"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5" stroke="#88919c" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="local-pill">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="#626b76" stroke-width="1.1"/><path d="M6 3.5V6l1.5 1.5" stroke="#626b76" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span style="font-size:10px;color:var(--gray-800);">Duration</span> 1s – 15m+
+        <button class="local-pill-x"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5" stroke="#88919c" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="local-pill">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2.5h8M2 5.5h6M2 8.5h4" stroke="#626b76" stroke-width="1.1" stroke-linecap="round"/></svg>
+        <span style="font-size:10px;color:var(--gray-800);">Sampling</span> All
+        <button class="local-pill-x"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5" stroke="#88919c" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+      </div>
+      <button class="btn-reset">Reset</button>
+      ${badge}
+    </div>
+    <div class="local-bar-right">
+      <div class="btn-show-by">Show by Sessions <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2.5 4L5.5 7L8.5 4" stroke="#626b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="btn-icon-sq"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="4" height="4" rx="0.8" stroke="#626b76" stroke-width="1.2"/><rect x="8" y="2" width="4" height="4" rx="0.8" stroke="#626b76" stroke-width="1.2"/><rect x="2" y="8" width="4" height="4" rx="0.8" stroke="#626b76" stroke-width="1.2"/><rect x="8" y="8" width="4" height="4" rx="0.8" stroke="#626b76" stroke-width="1.2"/></svg></div>
+    </div>`;
+}
+
+function setLocalBar(id, compareActive) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = localBarHTML(compareActive);
+}
+
+/* Initialise local bars on page load */
+document.addEventListener('DOMContentLoaded', () => {
+  ['o2-local', 'o3-local', 'o4-local', 'o4b-local'].forEach(id => setLocalBar(id, false));
+  /* No pre-build needed — dropdowns built on toggle */
+});
+
+/* ── SVG constants ── */
+const ICMP  = `<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="7.5" y="2" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 6.5H7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+const IEXIT = `<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M3 3l7 7M10 3l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+const IX    = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+const IDEV  = `<svg width="11" height="11" viewBox="0 0 11 11" fill="none"><rect x="3" y="1" width="5" height="9" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M4.5 8.5h2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>`;
+
+const styleEl = document.createElement('style');
+styleEl.textContent = `@keyframes pill-out { to { opacity:0; transform:scale(0.85); } }`;
+document.head.appendChild(styleEl);
+
+/* ── Date dropdown content ── */
+const DATE_OPTIONS = ['Last 7 days', 'Last 14 days', 'Last 30 days', 'May 1–7, 2026', 'Custom range…'];
+
+function buildDD(ddId, lblId, side) {
+  const el = document.getElementById(ddId);
+  if (!el) return;
+  el.innerHTML = `<div class="dd-hd">Side ${side} — period</div>` +
+    DATE_OPTIONS.map((v, i) =>
+      `<div class="ddo${i === 0 ? ' sel' : ''}" onclick="pickDate('${lblId}','${ddId}','${v}',this)">
+        <span class="ck">${i === 0 ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}</span>
+        ${v}
+      </div>`
+    ).join('') +
+    `<div class="dd-div"></div>`;
+}
+
+function pickDate(lblId, ddId, val, el) {
+  const lbl = document.getElementById(lblId);
+  if (lbl) lbl.textContent = val;
+  const dd = document.getElementById(ddId);
+  if (dd) {
+    dd.querySelectorAll('.ddo').forEach(o => {
+      const sel = o === el;
+      o.classList.toggle('sel', sel);
+      o.querySelector('.ck').innerHTML = sel
+        ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        : '';
+    });
+    dd.classList.remove('open');
+  }
+}
+
+function toggleDD(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const wasOpen = el.classList.contains('open');
+  closeAll();
+  if (!wasOpen) el.classList.add('open');
+}
+
+function closeAll() {
+  document.querySelectorAll('.date-dd.open').forEach(d => d.classList.remove('open'));
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.ddwrap') && !e.target.closest('.split-chip')) closeAll();
+});
+
+/* ── Combo filter pills (Option 4b) ── */
+const FILTER_DIMS = [
+  { key: 'Device type', opts: ['Mobile', 'Desktop', 'Tablet'] },
+  { key: 'OS',          opts: ['iOS', 'Android', 'Windows', 'macOS'] },
+  { key: 'Segment',     opts: ['New users', 'Returning', 'Power users'] },
+  { key: 'Country',     opts: ['United States', 'United Kingdom', 'Germany'] },
+  { key: 'Browser',     opts: ['Chrome', 'Safari', 'Firefox'] },
+];
+const comboPillCounters = {};
+
+function addComboPill(containerId) {
+  const c = comboPillCounters[containerId] || 0;
+  const dim = FILTER_DIMS[c % FILTER_DIMS.length];
+  comboPillCounters[containerId] = c + 1;
+
+  const pillId = 'cpill-' + Date.now();
+  const ddAId  = pillId + '-dda';
+  const ddBId  = pillId + '-ddb';
+  const aLblId = pillId + '-a';
+  const bLblId = pillId + '-b';
+  const defVal = dim.opts[0];
+
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const wrap = document.createElement('div');
+  wrap.style.position = 'relative';
+  wrap.style.display  = 'inline-flex';
+  wrap.style.flexShrink = '0';
+
+  wrap.innerHTML = `
+    <div class="combo-filter-pill" id="${pillId}">
+      <div class="combo-fp-key">${dim.key}</div>
+      <div class="ddwrap" style="align-self:stretch;">
+        <div class="combo-fp-half combo-fp-half-a" onclick="toggleDD('${ddAId}')">
+          <span class="ab-label ab-label-a" style="font-size:10px;padding:1px 4px;">A</span>
+          <span id="${aLblId}">${defVal}</span>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="#5959dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="date-dd" id="${ddAId}"></div>
+      </div>
+      <div class="combo-fp-divider"></div>
+      <div class="ddwrap" style="align-self:stretch;">
+        <div class="combo-fp-half combo-fp-half-b" onclick="toggleDD('${ddBId}')">
+          <span class="ab-label ab-label-b" style="font-size:10px;padding:1px 4px;">B</span>
+          <span id="${bLblId}">${defVal}</span>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="#9b59dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="date-dd dd-right" id="${ddBId}"></div>
+      </div>
+      <button class="combo-fp-remove" onclick="removeComboPill('${pillId}', '${containerId}')">
+        <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>`;
+
+  container.appendChild(wrap);
+
+  buildFilterDD(ddAId, aLblId, dim.opts);
+  buildFilterDD(ddBId, bLblId, dim.opts);
+}
+
+function buildFilterDD(ddId, lblId, opts) {
+  const el = document.getElementById(ddId);
+  if (!el) return;
+  el.innerHTML = opts.map((v, i) =>
+    `<div class="ddo${i === 0 ? ' sel' : ''}" onclick="pickDate('${lblId}','${ddId}','${v}',this)">
+      <span class="ck">${i === 0 ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l3 3 5-5" stroke="#1a1d23" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}</span>
+      ${v}
+    </div>`
+  ).join('');
+}
+
+function removeComboPill(pillId, containerId) {
+  const pill = document.getElementById(pillId);
+  if (!pill) return;
+  const wrap = pill.parentElement;
+  pill.style.animation = 'pill-out 0.12s ease-in forwards';
+  setTimeout(() => wrap && wrap.remove(), 110);
+}
+
+function clearComboPills(containerId) {
+  const el = document.getElementById(containerId);
+  if (el) el.innerHTML = '';
+  comboPillCounters[containerId] = 0;
+}
+
+/* ── Filter pills ── */
+const FILTERS = [
+  ['Device type', 'Mobile'], ['Device type', 'Desktop'], ['Device type', 'Tablet'],
+  ['OS', 'iOS'], ['OS', 'Android'], ['Segment', 'New users'], ['Segment', 'Returning'],
+];
+const counters = {};
+
+function addPill(containerId) {
+  const c = counters[containerId] || 0;
+  const [key, val] = FILTERS[c % FILTERS.length];
+  counters[containerId] = c + 1;
+  const id = 'pill-' + Date.now();
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = 'filter-pill';
+  el.id = id;
+  el.innerHTML = `${IDEV}<span class="pill-key">${key}:</span><span>${val}</span><button class="pill-remove" onclick="removePill('${id}')">${IX}</button>`;
+  container.appendChild(el);
+}
+
+function addPillSide(containerId, side) {
+  const c = counters[containerId] || 0;
+  const [key, val] = FILTERS[c % FILTERS.length];
+  counters[containerId] = c + 1;
+  const id = 'pill-' + Date.now();
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = 'filter-pill ' + (side === 'a' ? 'filter-pill-a' : 'filter-pill-b');
+  el.id = id;
+  el.innerHTML = `${IDEV}<span class="pill-key">${key}:</span><span>${val}</span><button class="pill-remove" onclick="removePillSide('${id}')">${IX}</button>`;
+  container.appendChild(el);
+}
+
+function removePillSide(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.animation = 'pill-out 0.12s ease-in forwards';
+  setTimeout(() => el.remove(), 110);
+}
+
+function removePill(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.animation = 'pill-out 0.12s ease-in forwards';
+  setTimeout(() => el.remove(), 110);
+}
+
+function clearPills(id) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = '';
+}
+
+/* ── Other options toggle ── */
+function toggleOtherOptions(btn) {
+  const drawer = document.getElementById('other-options-drawer');
+  const open = btn.getAttribute('aria-expanded') === 'true';
+  if (open) {
+    drawer.style.display = 'none';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M3 5L6.5 8.5L10 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Show other options`;
+  } else {
+    drawer.style.display = 'flex';
+    btn.setAttribute('aria-expanded', 'true');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M3 5L6.5 8.5L10 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Hide other options`;
+  }
+}
+
+/* ── Option 1 ── */
+function o1Activate() {
+  document.getElementById('o1-default').style.display = 'none';
+  document.getElementById('o1-active').style.display = '';
+  buildDD('o1-dda', 'o1-a-lbl', 'A');
+  buildDD('o1-ddb', 'o1-b-lbl', 'B');
+}
+function o1Deactivate() {
+  document.getElementById('o1-active').style.display = 'none';
+  document.getElementById('o1-default').style.display = '';
+  clearPills('o1-pills-a');
+  clearPills('o1-pills-b');
+  closeAll();
+}
+
+/* ── Option 2 ── */
+let o2on = false;
+function o2Toggle() {
+  o2on = !o2on;
+  const chip    = document.getElementById('o2-date-chip');
+  const single  = document.getElementById('o2-single');
+  const split   = document.getElementById('o2-split');
+  const ds      = document.getElementById('o2-ds');
+  const btn     = document.getElementById('o2-btn');
+  const row     = document.getElementById('o2-row');
+  const fShared = document.getElementById('o2-filter-shared');
+  const fA      = document.getElementById('o2-filter-a');
+  const fB      = document.getElementById('o2-filter-b');
+  if (o2on) {
+    single.style.display  = 'none';
+    split.style.display   = 'flex';
+    chip.classList.add('active');
+    ds.classList.add('disabled');
+    row.classList.add('compare-active');
+    btn.className = 'btn-exit';
+    btn.innerHTML = `${IEXIT} Exit compare`;
+    fShared.style.display = 'none';
+    fA.style.display      = '';
+    fB.style.display      = '';
+    buildDD('o2-dda', 'o2-a-lbl', 'A');
+    buildDD('o2-ddb', 'o2-b-lbl', 'B');
+    setLocalBar('o2-local', true);
+  } else {
+    single.style.display  = '';
+    split.style.display   = 'none';
+    chip.classList.remove('active');
+    ds.classList.remove('disabled');
+    row.classList.remove('compare-active');
+    btn.className = 'btn-compare';
+    btn.innerHTML = `${ICMP} Compare`;
+    fShared.style.display = '';
+    fA.style.display      = 'none';
+    fB.style.display      = 'none';
+    clearPills('o2-pills-a');
+    clearPills('o2-pills-b');
+    setLocalBar('o2-local', false);
+    closeAll();
+  }
+}
+
+/* ── Option 3 ── */
+let o3on = false;
+function o3Toggle() {
+  o3on = !o3on;
+  const ds      = document.getElementById('o3-ds');
+  const single  = document.getElementById('o3-date-single');
+  const shared  = document.getElementById('o3-filter-shared');
+  const secA    = document.getElementById('o3-sec-a');
+  const vs      = document.getElementById('o3-vs');
+  const secB    = document.getElementById('o3-sec-b');
+  const btn     = document.getElementById('o3-btn');
+  const row     = document.getElementById('o3-row');
+  if (o3on) {
+    single.style.display = 'none';
+    shared.style.display = 'none';
+    secA.style.display   = '';
+    vs.style.display     = '';
+    secB.style.display   = '';
+    ds.classList.add('disabled');
+    row.classList.add('compare-active');
+    btn.className = 'btn-exit';
+    btn.innerHTML = `${IEXIT} Exit compare`;
+    buildDD('o3-dda', 'o3-a-lbl', 'A');
+    buildDD('o3-ddb', 'o3-b-lbl', 'B');
+    setLocalBar('o3-local', true);
+  } else {
+    single.style.display = '';
+    shared.style.display = '';
+    secA.style.display   = 'none';
+    vs.style.display     = 'none';
+    secB.style.display   = 'none';
+    ds.classList.remove('disabled');
+    row.classList.remove('compare-active');
+    btn.className = 'btn-compare';
+    btn.innerHTML = `${ICMP} Compare`;
+    clearPills('o3-pills-a');
+    clearPills('o3-pills-b');
+    setLocalBar('o3-local', false);
+    closeAll();
+  }
+}
+
+/* ── Option 4b ── */
+let o4bon = false;
+function o4bToggle() {
+  o4bon = !o4bon;
+  const ds         = document.getElementById('o4b-ds');
+  const single     = document.getElementById('o4b-date-single');
+  const shared     = document.getElementById('o4b-filter-shared');
+  const combo      = document.getElementById('o4b-combo');
+  const filterBtn  = document.getElementById('o4b-filter-btn');
+  const btn        = document.getElementById('o4b-btn');
+  const row        = document.getElementById('o4b-row');
+  if (o4bon) {
+    single.style.display    = 'none';
+    shared.style.display    = 'none';
+    combo.style.display     = '';
+    filterBtn.style.display = '';
+    ds.classList.add('disabled');
+    row.classList.add('compare-active');
+    btn.className = 'btn-exit';
+    btn.innerHTML = `${IEXIT} Exit compare`;
+    buildDD('o4b-dda', 'o4b-a-lbl', 'A');
+    buildDD('o4b-ddb', 'o4b-b-lbl', 'B');
+    setLocalBar('o4b-local', true);
+  } else {
+    single.style.display    = '';
+    shared.style.display    = '';
+    combo.style.display     = 'none';
+    filterBtn.style.display = 'none';
+    ds.classList.remove('disabled');
+    row.classList.remove('compare-active');
+    btn.className = 'btn-compare';
+    btn.innerHTML = `${ICMP} Compare`;
+    clearComboPills('o4b-pills');
+    setLocalBar('o4b-local', false);
+    closeAll();
+  }
+}
+
+/* ── Option 4 ── */
+let o4on = false;
+function o4Toggle() {
+  o4on = !o4on;
+  const ds      = document.getElementById('o4-ds');
+  const single  = document.getElementById('o4-date-single');
+  const shared  = document.getElementById('o4-filter-shared');
+  const chipA   = document.getElementById('o4-chip-a');
+  const filterA = document.getElementById('o4-filter-a');
+  const vs      = document.getElementById('o4-vs');
+  const chipB   = document.getElementById('o4-chip-b');
+  const filterB = document.getElementById('o4-filter-b');
+  const btn     = document.getElementById('o4-btn');
+  const row     = document.getElementById('o4-row');
+  if (o4on) {
+    single.style.display  = 'none';
+    shared.style.display  = 'none';
+    chipA.style.display   = '';
+    filterA.style.display = '';
+    vs.style.display      = '';
+    chipB.style.display   = '';
+    filterB.style.display = '';
+    ds.classList.add('disabled');
+    row.classList.add('compare-active');
+    btn.className = 'btn-exit';
+    btn.innerHTML = `${IEXIT} Exit compare`;
+    buildDD('o4-dda', 'o4-a-lbl', 'A');
+    buildDD('o4-ddb', 'o4-b-lbl', 'B');
+    setLocalBar('o4-local', true);
+  } else {
+    single.style.display  = '';
+    shared.style.display  = '';
+    chipA.style.display   = 'none';
+    filterA.style.display = 'none';
+    vs.style.display      = 'none';
+    chipB.style.display   = 'none';
+    filterB.style.display = 'none';
+    ds.classList.remove('disabled');
+    row.classList.remove('compare-active');
+    btn.className = 'btn-compare';
+    btn.innerHTML = `${ICMP} Compare`;
+    clearPills('o4-pills-a');
+    clearPills('o4-pills-b');
+    setLocalBar('o4-local', false);
+    closeAll();
+  }
+}
+/* ── Edge Case A toggle ── */
+let ecaOn = false;
+function ecaToggle() {
+  ecaOn = !ecaOn;
+  const ds     = document.getElementById('eca-ds');
+  const single = document.getElementById('eca-date-single');
+  const shared = document.getElementById('eca-filter-shared');
+  const secA   = document.getElementById('eca-sec-a');
+  const vs     = document.getElementById('eca-vs');
+  const secB   = document.getElementById('eca-sec-b');
+  const btn    = document.getElementById('eca-btn');
+  const defBar = document.getElementById('eca-local-default');
+  const cmpBar = document.getElementById('eca-local-compare');
+  if (ecaOn) {
+    single.style.display = 'none'; shared.style.display = 'none';
+    secA.style.display = ''; vs.style.display = ''; secB.style.display = '';
+    ds.classList.add('disabled');
+    defBar.style.display = 'none'; cmpBar.style.display = '';
+    btn.className = 'btn-exit';
+    btn.innerHTML = `${IEXIT} Exit compare`;
+    buildDD('eca-dda','eca-a-lbl','A'); buildDD('eca-ddb','eca-b-lbl','B');
+  } else {
+    single.style.display = ''; shared.style.display = '';
+    secA.style.display = 'none'; vs.style.display = 'none'; secB.style.display = 'none';
+    ds.classList.remove('disabled');
+    defBar.style.display = ''; cmpBar.style.display = 'none';
+    btn.className = 'btn-compare';
+    btn.innerHTML = `${ICMP} Compare`;
+    clearPills('eca-pills-a'); clearPills('eca-pills-b');
+    closeAll();
+  }
+}
+
+/* ── Edge Case B toggle ── */
+let ecbOn = false;
+function ecbToggle() {
+  ecbOn = !ecbOn;
+  const ds     = document.getElementById('ecb-ds');
+  const single = document.getElementById('ecb-date-single');
+  const shared = document.getElementById('ecb-filter-shared');
+  const secA   = document.getElementById('ecb-sec-a');
+  const vs     = document.getElementById('ecb-vs');
+  const secB   = document.getElementById('ecb-sec-b');
+  const btn    = document.getElementById('ecb-btn');
+  const defBar = document.getElementById('ecb-local-default');
+  const cmpBar = document.getElementById('ecb-local-compare');
+  if (ecbOn) {
+    single.style.display = 'none'; shared.style.display = 'none';
+    secA.style.display = ''; vs.style.display = ''; secB.style.display = '';
+    ds.classList.add('disabled');
+    defBar.style.display = 'none'; cmpBar.style.display = '';
+    btn.className = 'btn-exit';
+    btn.innerHTML = `${IEXIT} Exit compare`;
+    buildDD('ecb-dda','ecb-a-lbl','A'); buildDD('ecb-ddb','ecb-b-lbl','B');
+  } else {
+    single.style.display = ''; shared.style.display = '';
+    secA.style.display = 'none'; vs.style.display = 'none'; secB.style.display = 'none';
+    ds.classList.remove('disabled');
+    defBar.style.display = ''; cmpBar.style.display = 'none';
+    btn.className = 'btn-compare';
+    btn.innerHTML = `${ICMP} Compare`;
+    clearPills('ecb-pills-a'); clearPills('ecb-pills-b');
+    closeAll();
+  }
+}
+
+/* ── Edge case helpers ── */
+function ecbSetTab(side, mode, el) {
+  const group = document.getElementById('ecb-tabs-' + side);
+  if (!group) return;
+  group.querySelectorAll('.ec-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+const VIEW_MODES = ['Single', 'Split'];
+let ecbViewIdx = 0;
+function ecbCycleView(el) {
+  ecbViewIdx = (ecbViewIdx + 1) % VIEW_MODES.length;
+  document.getElementById('ecb-view-lbl').textContent = VIEW_MODES[ecbViewIdx];
+}
+</script>
+</body>
+</html>
